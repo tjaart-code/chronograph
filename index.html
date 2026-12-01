@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chronograph | by O'Saurus</title>
+<style>
+:root{
+    --bg-deep:#0a0c16;
+    --green:#3f8f5f;
+    --blue:#4fa3d1;
+    --pale-blue:#a9c4d4;
+    --white:#f5f6fa;
+    --gold:#e0a458;
+    --lume:#cfe8dc;
+    --line: rgba(169,196,212,0.14);
+    --panel: rgba(169,196,212,0.04);
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:radial-gradient(ellipse at 50% 0%,#121830 0%,var(--bg-deep) 60%);color:var(--pale-blue);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2{font-family:Georgia,"Iowan Old Style",serif;font-weight:400;color:var(--white)}
+h1{font-size:1.5rem;padding:20px 28px 0}
+h2{font-size:1.1rem;margin-bottom:14px}
+.app{display:grid;grid-template-columns:minmax(260px,1fr) minmax(320px,1.2fr) minmax(260px,1fr);gap:20px;padding:20px 28px 28px;height:calc(100% - 56px);min-height:560px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;min-height:0}
+.scroll{overflow-y:auto;overflow-x:hidden;flex:1;min-height:0;padding-right:12px;scrollbar-gutter:stable}
+form{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+input{flex:1;min-width:0;background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--white);padding:9px 12px;font:inherit}
+input::placeholder{color:rgba(169,196,212,.5)}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--pale-blue);padding:6px 12px}
+button:hover{border-color:var(--blue);color:var(--white)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.primary{background:var(--green);border-color:var(--green);color:var(--white)}
+.primary:hover{background:#4aa06c;border-color:#4aa06c}
+.task{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;cursor:pointer}
+.task:focus-visible{outline-offset:-2px}
+.task.sel{border-color:var(--blue);background:rgba(79,163,209,.07)}
+.task.run{box-shadow:inset 3px 0 0 var(--green)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.name{color:var(--white);overflow-wrap:anywhere}
+.time{font-variant-numeric:tabular-nums;color:var(--blue);margin:2px 0 8px}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.task .row{margin-bottom:2px}
+.task .row button{padding:4px 10px;font-size:.85rem}
+.name{cursor:text}
+.acts button{padding:4px 10px;font-size:.85rem}
+.empty{opacity:.7}
+.ask{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:.9rem}
+.ask .acts{margin-top:6px}
+.mid{align-items:center;justify-content:center;text-align:center}
+svg{width:min(100%,360px);height:auto;shape-rendering:geometricPrecision}
+.digital{font:400 1.9rem/1.1 Georgia,serif;color:var(--white);font-variant-numeric:tabular-nums;letter-spacing:.08em;margin-top:16px;padding:8px 22px;border:1px solid var(--line);border-radius:999px;background:rgba(0,0,0,.35);box-shadow:inset 0 1px 6px rgba(0,0,0,.5)}
+.focus{min-height:1.5em;margin-top:4px}
+.hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.hdr h2{margin:0}
+.hdr div{display:flex;gap:6px}
+.hdr button{padding:3px 10px;font-size:.85rem}
+.log{padding:9px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+.log b{color:var(--white);font-weight:500}
+.log small{display:block;opacity:.7;font-variant-numeric:tabular-nums}
+.start{color:var(--green)}.pause{color:var(--blue)}
+.sub{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--pale-blue);opacity:.7;margin:4px 0 6px}
+.tot{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+.tot span:first-child{color:var(--white);overflow-wrap:anywhere}
+.tot span:last-child{font-variant-numeric:tabular-nums;color:var(--blue);white-space:nowrap}
+.tot.grand{border-bottom:0;border-top:1px solid var(--blue);margin-top:2px;font-weight:600}
+.totals{margin-bottom:18px}
+@media (max-width:960px){
+  .app{grid-template-columns:1fr;height:auto}
+  .mid{order:-1}
+  .scroll{max-height:360px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<h1>O'Saurus &ndash; Task Timer</h1>
+<main class="app">
+
+  <section class="panel" aria-label="Tasks">
+    <h2>Tasks</h2>
+    <form id="form">
+      <input id="name" placeholder="Task name" aria-label="Task name" autocomplete="off" required>
+      <button class="primary" type="submit">Add task</button>
+    </form>
+    <div class="scroll" id="tasks"></div>
+  </section>
+
+  <section class="panel mid" aria-label="Clock">
+    <svg viewBox="0 0 200 200" role="img" aria-label="Analog chronograph showing elapsed time of the selected task">
+      <defs>
+        <linearGradient id="bezel" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#e8edf2"/><stop offset=".45" stop-color="#5f6f7c"/><stop offset="1" stop-color="#cfd8df"/>
+        </linearGradient>
+        <radialGradient id="face" cx=".5" cy=".38" r=".75">
+          <stop offset="0" stop-color="#1d2848"/><stop offset="1" stop-color="#080b17"/>
+        </radialGradient>
+      </defs>
+      <circle cx="100" cy="100" r="98" fill="url(#bezel)"/>
+      <circle cx="100" cy="100" r="93.5" fill="#05070f"/>
+      <circle cx="100" cy="100" r="91" fill="url(#face)"/>
+      <circle cx="100" cy="100" r="91" fill="none" stroke="var(--gold)" stroke-opacity=".35" stroke-width=".6"/>
+      <g id="ticks"></g>
+      <text x="100" y="72" text-anchor="middle" font-family="Georgia,serif" font-size="6.5" letter-spacing="2.2" fill="var(--gold)">CHRONOGRAPH</text>
+      <text x="100" y="138" text-anchor="middle" font-family="system-ui,sans-serif" font-size="4.6" letter-spacing="1.6" fill="var(--pale-blue)" fill-opacity=".7">TASK TIMER</text>
+      <polygon id="hh" points="96.5,108 100,48 103.5,108" fill="var(--pale-blue)" stroke="#05070f" stroke-width=".8" stroke-linejoin="round"/>
+      <polygon id="mh" points="97.5,110 100,24 102.5,110" fill="var(--white)" stroke="#05070f" stroke-width=".8" stroke-linejoin="round"/>
+      <g id="sh" stroke="var(--gold)" stroke-linecap="round">
+        <line x1="100" y1="122" x2="100" y2="16" stroke-width="1.2"/>
+        <line x1="100" y1="122" x2="100" y2="108" stroke-width="3"/>
+      </g>
+      <circle cx="100" cy="100" r="5" fill="var(--gold)"/>
+      <circle cx="100" cy="100" r="2" fill="#05070f"/>
+    </svg>
+    <div class="digital" id="digital">00:00:00</div>
+    <div class="focus" id="focus">Select a task to see its time</div>
+    <button style="margin-top:16px" id="pauseAll">Pause all</button>
+  </section>
+
+  <section class="panel" aria-label="Logs">
+    <div class="hdr">
+      <h2>Logs</h2>
+      <div><button id="export">Export</button><button id="clear">Clear</button></div>
+    </div>
+    <div class="scroll" id="logs"></div>
+  </section>
+
+</main>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const KEY = 'task-timer-v1';
+  let tasks = [], logs = [], sel = null, editing = null;
+
+  function load(raw){
+    try{
+      const s = JSON.parse(raw || 'null');
+      tasks = (s && s.tasks) || []; logs = (s && s.logs) || []; sel = (s && s.sel) || null;
+    }catch(e){}
+  }
+  try{ load(localStorage.getItem(KEY)); }catch(e){}
+
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify({tasks, logs, sel})); }catch(e){} }
+
+  const pad = n => String(n).padStart(2,'0');
+  const fmt = ms => { const s = Math.floor(ms/1000); return pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60); };
+  const elapsed = t => t.elapsed + (t.running ? Date.now() - t.startedAt : 0);
+  const stamp = ts => new Date(ts).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+
+  function commit(t){
+    const p = t.pending; if(!p) return;
+    logs.unshift({ts:p.end, start:p.start, name:t.name, tid:t.id, dur:p.dur, total:t.elapsed});
+    if(logs.length > 500) logs.length = 500;
+    t.pending = null;
+  }
+
+  function rename(t, raw){
+    const name = raw.trim(); editing = null;
+    if(!name || name === t.name) return;
+    const old = t.name;
+    logs.forEach(l => { if(l.tid ? l.tid === t.id : l.name === old) l.name = name; });
+    t.name = name;
+  }
+
+  function start(t){ if(t.running) return; t.pending = null; t.running = true; t.startedAt = Date.now(); sel = t.id; }
+  function pause(t){ if(!t.running) return; const end = Date.now(); t.elapsed += end - t.startedAt; t.running = false; t.pending = {start:t.startedAt, end, dur:end - t.startedAt}; }
+
+  /* ticks, hour batons and numerals */
+  const ticks = $('ticks'), NS = 'http://www.w3.org/2000/svg';
+  for(let i=0;i<60;i++){
+    const big = i%5===0, a = i*6*Math.PI/180, r1 = big?74:83, r2 = 88;
+    const l = document.createElementNS(NS,'line');
+    l.setAttribute('x1',100+r1*Math.sin(a)); l.setAttribute('y1',100-r1*Math.cos(a));
+    l.setAttribute('x2',100+r2*Math.sin(a)); l.setAttribute('y2',100-r2*Math.cos(a));
+    l.setAttribute('stroke', big ? 'var(--lume)' : 'var(--pale-blue)');
+    l.setAttribute('stroke-opacity', big ? 1 : .45);
+    l.setAttribute('stroke-width', big ? (i%15===0 ? 3.4 : 2.4) : .8);
+    ticks.appendChild(l);
+  }
+  for(let h=1;h<=12;h++){
+    const a = h*30*Math.PI/180;
+    const t = document.createElementNS(NS,'text');
+    t.setAttribute('x',100+61*Math.sin(a)); t.setAttribute('y',100-61*Math.cos(a));
+    t.setAttribute('text-anchor','middle'); t.setAttribute('dominant-baseline','central');
+    t.setAttribute('font-family','Georgia,serif'); t.setAttribute('font-size',h%3===0?12:9);
+    t.setAttribute('fill', h%3===0 ? 'var(--white)' : 'var(--pale-blue)');
+    t.setAttribute('fill-opacity', h%3===0 ? 1 : .75);
+    t.textContent = h;
+    ticks.appendChild(t);
+  }
+
+  /* rendering */
+  function renderTasks(){
+    const box = $('tasks');
+    const prev = box.querySelector('.edit');
+    const draft = prev ? prev.value : null, hadFocus = !!prev && document.activeElement === prev;
+    let editInput = null;
+    box.textContent = '';
+    if(!tasks.length){ const p = document.createElement('p'); p.className='empty'; p.textContent='No tasks yet. Add one above to start timing.'; box.appendChild(p); return; }
+    tasks.forEach(t => {
+      const d = document.createElement('div');
+      d.className = 'task' + (t.id===sel?' sel':'') + (t.running?' run':'');
+      d.dataset.id = t.id; d.tabIndex = 0;
+      if(t.id===sel) d.setAttribute('aria-current','true');
+      let n;
+      if(t.id === editing){
+        n = document.createElement('div'); n.className = 'row';
+        const i = document.createElement('input'); i.className = 'edit'; i.autocomplete = 'off';
+        i.setAttribute('aria-label','Task name'); i.value = draft !== null ? draft : t.name;
+        n.appendChild(i); editInput = i;
+        [['Save','save'],['Cancel','cancel']].forEach(([label,act])=>{
+          const b = document.createElement('button'); b.type='button'; b.textContent=label; b.dataset.act=act;
+          if(act==='save') b.classList.add('primary');
+          n.appendChild(b);
+        });
+      } else {
+        n = document.createElement('div'); n.className='name'; n.textContent = t.name; n.title = 'Double-click to rename';
+      }
+      const tm = document.createElement('div'); tm.className='time'; tm.dataset.t = t.id; tm.textContent = fmt(elapsed(t));
+      const a = document.createElement('div'); a.className='acts';
+      [[t.running?'Pause':'Start','toggle'],['Rename','edit'],['Reset','reset'],['Remove','remove']].forEach(([label,act])=>{
+        const b = document.createElement('button'); b.type='button'; b.textContent=label; b.dataset.act=act;
+        if(act==='toggle' && !t.running) b.classList.add('primary');
+        a.appendChild(b);
+      });
+      d.append(n,tm,a);
+      if(t.pending){
+        const q = document.createElement('div'); q.className='ask';
+        const m = document.createElement('div'); m.textContent = 'Add this ' + fmt(t.pending.dur) + ' session to the log?';
+        const qa = document.createElement('div'); qa.className='acts';
+        [['Add to log','commit'],['Skip','skip']].forEach(([label,act])=>{
+          const b = document.createElement('button'); b.type='button'; b.textContent=label; b.dataset.act=act;
+          if(act==='commit') b.classList.add('primary');
+          qa.appendChild(b);
+        });
+        q.append(m,qa); d.appendChild(q);
+      }
+      box.appendChild(d);
+    });
+    if(hadFocus && editInput) editInput.focus();
+  }
+
+  const hrs = ms => (ms/3600000).toFixed(2) + ' h';
+  function totalsByTask(){
+    const m = new Map();
+    logs.forEach(l => { if(l.dur!=null) m.set(l.name, (m.get(l.name)||0) + l.dur); });
+    return m;
+  }
+
+  function renderLogs(){
+    const box = $('logs'); box.textContent = '';
+    if(!logs.length){ const p = document.createElement('p'); p.className='empty'; p.textContent='Sessions you choose to log appear here.'; box.appendChild(p); return; }
+    const totals = totalsByTask();
+    if(totals.size){
+      const wrap = document.createElement('div'); wrap.className='totals';
+      const h = document.createElement('div'); h.className='sub'; h.textContent='Total work per task'; wrap.appendChild(h);
+      let grand = 0;
+      totals.forEach((ms, name) => {
+        grand += ms;
+        const r = document.createElement('div'); r.className='tot';
+        const a = document.createElement('span'); a.textContent = name;
+        const b = document.createElement('span'); b.textContent = fmt(ms) + '  ·  ' + hrs(ms);
+        r.append(a,b); wrap.appendChild(r);
+      });
+      if(totals.size > 1){
+        const r = document.createElement('div'); r.className='tot grand';
+        const a = document.createElement('span'); a.textContent = 'All tasks';
+        const b = document.createElement('span'); b.textContent = fmt(grand) + '  ·  ' + hrs(grand);
+        r.append(a,b); wrap.appendChild(r);
+      }
+      box.appendChild(wrap);
+      const h2 = document.createElement('div'); h2.className='sub'; h2.textContent='Sessions'; box.appendChild(h2);
+    }
+    logs.forEach(l => {
+      const d = document.createElement('div'); d.className='log';
+      const b = document.createElement('b'); b.textContent = l.name;
+      const s = document.createElement('span'); s.className = l.dur!=null?'start':''; s.textContent = ' ' + (l.dur!=null ? fmt(l.dur) : l.action.toLowerCase());
+      const m = document.createElement('small'); m.textContent = stamp(l.ts) + (l.dur!=null ? '  ·  ' + fmt(l.total) + ' total on task' : (l.el ? '  ·  ' + fmt(l.el) + ' on task' : ''));
+      d.append(b,s,m); box.appendChild(d);
+    });
+  }
+
+  let lastSec = -1;
+  function renderClock(force){
+    const t = tasks.find(x => x.id===sel);
+    const ms = t ? elapsed(t) : 0;
+    const sec = ms/1000, min = sec/60, hr = min/60;
+    $('sh').setAttribute('transform','rotate('+(sec%60*6).toFixed(3)+' 100 100)');
+    $('mh').setAttribute('transform','rotate('+(min%60*6).toFixed(3)+' 100 100)');
+    $('hh').setAttribute('transform','rotate('+(hr%12*30).toFixed(3)+' 100 100)');
+    const whole = Math.floor(sec);
+    if(force === true || whole !== lastSec){
+      lastSec = whole;
+      $('digital').textContent = fmt(ms);
+      $('focus').textContent = t ? t.name : 'Select a task to see its time';
+      document.querySelectorAll('[data-t]').forEach(el => {
+        const x = tasks.find(k => k.id===el.dataset.t); if(x) el.textContent = fmt(elapsed(x));
+      });
+    }
+  }
+
+  let raf = null;
+  const anyRunning = () => tasks.some(t => t.running);
+  function loop(){ renderClock(); raf = anyRunning() ? requestAnimationFrame(loop) : null; }
+  function ensureLoop(){ if(raf === null && anyRunning()) raf = requestAnimationFrame(loop); }
+
+  function renderAll(){ renderTasks(); renderLogs(); renderClock(true); save(); ensureLoop(); }
+
+  /* events */
+  $('form').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('name').value.trim(); if(!name) return;
+    const t = {id: Date.now().toString(36)+Math.random().toString(36).slice(2,5), name, elapsed:0, running:false, startedAt:0, pending:null};
+    tasks.push(t); sel = t.id; $('name').value=''; renderAll();
+  });
+
+  function handle(card, act){
+    const t = tasks.find(x => x.id===card.dataset.id); if(!t) return;
+    const id = t.id;
+    if(act==='toggle'){ t.running ? pause(t) : start(t); }
+    else if(act==='reset'){ t.running = false; t.pending = null; t.elapsed = 0; }
+    else if(act==='commit'){ commit(t); }
+    else if(act==='skip'){ t.pending = null; }
+    else if(act==='edit'){ editing = id; sel = id; }
+    else if(act==='save'){ const i = card.querySelector('.edit'); rename(t, i ? i.value : t.name); }
+    else if(act==='cancel'){ editing = null; }
+    else if(act==='remove'){ if(editing===id) editing = null; tasks = tasks.filter(x => x!==t); if(sel===id) sel = tasks.length ? tasks[0].id : null; }
+    else { sel = id; }
+    renderAll();
+    /* rebuilding the list drops focus, so put it back */
+    const c = document.querySelector('.task[data-id="'+id+'"]');
+    if(c){
+      const inp = act==='edit' && c.querySelector('.edit');
+      if(inp){ inp.focus(); inp.select(); }
+      else (act && c.querySelector('[data-act="'+act+'"]') || c).focus();
+    }
+  }
+
+  $('tasks').addEventListener('click', e => {
+    if(e.target.classList.contains('edit')) return;   /* clicking in the box must not rebuild it */
+    const card = e.target.closest('.task'); if(!card) return;
+    handle(card, e.target.dataset.act);
+  });
+
+  $('tasks').addEventListener('dblclick', e => {
+    const nm = e.target.closest('.name'); if(!nm) return;
+    const card = nm.closest('.task'); if(card) handle(card, 'edit');
+  });
+
+  $('tasks').addEventListener('keydown', e => {
+    if(e.target.classList.contains('edit')){
+      const card = e.target.closest('.task');
+      if(e.key==='Enter'){ e.preventDefault(); handle(card, 'save'); }
+      else if(e.key==='Escape'){ handle(card, 'cancel'); }
+      return;
+    }
+    const card = e.target.closest('.task');
+    if(card && e.target===card && (e.key==='Enter' || e.key===' ')){ e.preventDefault(); handle(card); }
+  });
+
+  $('pauseAll').addEventListener('click', () => { tasks.forEach(pause); renderAll(); });
+
+  $('clear').addEventListener('click', () => { if(!logs.length || confirm('Clear all logs?')){ logs = []; renderAll(); } });
+
+  $('export').addEventListener('click', () => {
+    if(!logs.length) return;
+    const txt = logs.slice().reverse().map(l => stamp(l.ts)+'\t'+l.name+'\t'+(l.dur!=null?'Session '+fmt(l.dur):l.action)+'\t'+fmt(l.dur!=null?l.total:l.el)).join('\n');
+    const tl = []; totalsByTask().forEach((ms,name) => tl.push(name+'\t'+fmt(ms)+'\t'+hrs(ms)));
+    const out = txt + (tl.length ? '\n\nTOTAL WORK PER TASK\n' + tl.join('\n') : '');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([out],{type:'text/plain'}));
+    a.download = 'task-timer-log.txt'; a.click(); URL.revokeObjectURL(a.href);
+  });
+
+  /* keep several open tabs in sync (the event fires only in the other tabs) */
+  window.addEventListener('storage', e => {
+    if(e.key !== KEY && e.key !== null) return;   /* null = storage was cleared */
+    load(e.newValue);
+    renderTasks(); renderLogs(); renderClock(true); ensureLoop();   /* no save(), so tabs don't echo each other */
+  });
+
+  renderAll();
+  window.addEventListener('beforeunload', save);
+})();
+</script>
+</body>
+</html>
