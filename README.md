@@ -59,9 +59,10 @@ Any current evergreen browser (Chrome, Edge, Firefox, Safari). The page uses pla
 ├── index.html       # the entire app: markup, styles, and script
 ├── chronograph.png  # header image used in this README
 ├── screenshot.png   # app screenshot used in this README
+├── LICENSE
 └── README.md
 ```
 
 ## License
 
-<!-- Add a license of your choice, e.g. MIT, and include a LICENSE file. -->
+Released under the [MIT License](LICENSE). Copyright (c) 2026 O'Saurus.
