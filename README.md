@@ -4,6 +4,8 @@
 
 Add tasks, run as many timers as you like, and watch the selected task's elapsed time sweep across a hand-drawn SVG watch dial. Decide which sessions deserve a spot in your log, then export the lot as a text file. Everything runs in your browser. There is no build step, no dependencies, and no server.
 
+![Screenshot](chronograph.png)
+
 ## Features
 
 - **Multiple timers** - start and pause any number of tasks independently; several can run at the same time
