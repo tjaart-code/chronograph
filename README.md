@@ -1,8 +1,12 @@
 # Chronograph
 
+![Chronograph](Chronograph.png)
+
 **A single-file task timer with an analog chronograph face, by O'Saurus.**
 
 Add tasks, run as many timers as you like, and watch the selected task's elapsed time sweep across a hand-drawn SVG watch dial. Decide which sessions deserve a spot in your log, then export the lot as a text file. Everything runs in your browser. There is no build step, no dependencies, and no server.
+
+![Chronograph showing three tasks, the analog dial, and the session log](screenshot.png)
 
 ## Features
 
@@ -52,7 +56,9 @@ Any current evergreen browser (Chrome, Edge, Firefox, Safari). The page uses pla
 
 ```
 .
-├── index.html   # the entire app: markup, styles, and script
+├── index.html       # the entire app: markup, styles, and script
+├── chronograph.png  # header image used in this README
+├── screenshot.png   # app screenshot used in this README
 └── README.md
 ```
 
