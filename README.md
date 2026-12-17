@@ -1,6 +1,6 @@
 # O'Saurus – Task Timer
 
-![Chronograph-2.png](image)
+![O'Saurus Task Timer chronograph](Chronograph-2.png)
 
 A simple multi-task timer with an analog chronograph face, a session log and CSV export. It is a single static page with no dependencies, no build step and no server. Everything stays in your browser.
 
