@@ -3,9 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chronograph | by O'Saurus</title>
+<title>O'Saurus – Task Timer</title>
+<meta name="description" content="A simple multi-task timer with an analog chronograph face, session log and CSV export.">
+<link rel="icon" href="favicon.png" type="image/png">
 <style>
 :root{
+    color-scheme:dark;
     --bg-deep:#0a0c16;
     --green:#3f8f5f;
     --blue:#4fa3d1;
@@ -18,15 +21,16 @@
 }
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
+body{display:flex;flex-direction:column}
 body{background:radial-gradient(ellipse at 50% 0%,#121830 0%,var(--bg-deep) 60%);color:var(--pale-blue);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 h1,h2{font-family:Georgia,"Iowan Old Style",serif;font-weight:400;color:var(--white)}
 h1{font-size:1.5rem;padding:20px 28px 0}
 h2{font-size:1.1rem;margin-bottom:14px}
-.app{display:grid;grid-template-columns:minmax(260px,1fr) minmax(320px,1.2fr) minmax(260px,1fr);gap:20px;padding:20px 28px 28px;height:calc(100% - 56px);min-height:560px}
+.app{display:grid;grid-template-columns:minmax(260px,1fr) minmax(320px,1.2fr) minmax(260px,1fr);gap:20px;padding:20px 28px 28px;flex:1;min-height:560px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;min-height:0}
 .scroll{overflow-y:auto;overflow-x:hidden;flex:1;min-height:0;padding-right:12px;scrollbar-gutter:stable}
 form{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-input{flex:1;min-width:0;background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--white);padding:9px 12px;font:inherit}
+input{flex:1;min-width:0;background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--white);padding:9px 12px;font:inherit;font-size:16px}
 input::placeholder{color:rgba(169,196,212,.5)}
 button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--pale-blue);padding:6px 12px}
 button:hover{border-color:var(--blue);color:var(--white)}
@@ -38,13 +42,11 @@ button:hover{border-color:var(--blue);color:var(--white)}
 .task.sel{border-color:var(--blue);background:rgba(79,163,209,.07)}
 .task.run{box-shadow:inset 3px 0 0 var(--green)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.name{color:var(--white);overflow-wrap:anywhere}
+.name{color:var(--white);overflow-wrap:anywhere;cursor:text}
 .time{font-variant-numeric:tabular-nums;color:var(--blue);margin:2px 0 8px}
 .acts{display:flex;gap:6px;flex-wrap:wrap}
 .task .row{margin-bottom:2px}
-.task .row button{padding:4px 10px;font-size:.85rem}
-.name{cursor:text}
-.acts button{padding:4px 10px;font-size:.85rem}
+.task .row button,.acts button{padding:4px 10px;font-size:.85rem}
 .empty{opacity:.7}
 .ask{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:.9rem}
 .ask .acts{margin-top:6px}
@@ -59,19 +61,25 @@ svg{width:min(100%,360px);height:auto;shape-rendering:geometricPrecision}
 .log{padding:9px 0;border-bottom:1px solid var(--line);font-size:.9rem}
 .log b{color:var(--white);font-weight:500}
 .log small{display:block;opacity:.7;font-variant-numeric:tabular-nums}
-.start{color:var(--green)}.pause{color:var(--blue)}
+.start{color:var(--green)}
+.badge{font-size:.75rem;letter-spacing:.04em;color:var(--green);white-space:nowrap}
+#pauseAll{margin-top:16px}
 .sub{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--pale-blue);opacity:.7;margin:4px 0 6px}
 .tot{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.9rem}
-.tot span:first-child{color:var(--white);overflow-wrap:anywhere}
-.tot span:last-child{font-variant-numeric:tabular-nums;color:var(--blue);white-space:nowrap}
+.tot>span:first-child{color:var(--white);overflow-wrap:anywhere}
+.tot>span:last-child{font-variant-numeric:tabular-nums;color:var(--blue);white-space:nowrap}
 .tot.grand{border-bottom:0;border-top:1px solid var(--blue);margin-top:2px;font-weight:600}
 .totals{margin-bottom:18px}
+#tid{flex:0 0 6em;text-transform:uppercase}
+.id{font-size:.75rem;color:var(--gold);margin-right:8px;white-space:nowrap}
 @media (max-width:960px){
-  .app{grid-template-columns:1fr;height:auto}
+  html,body{height:auto}
+  body{min-height:100vh}
+  .app{grid-template-columns:1fr;flex:none}
   .mid{order:-1}
   .scroll{max-height:360px}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (pointer:coarse){button{min-height:44px}}
 </style>
 </head>
 <body>
@@ -81,7 +89,8 @@ svg{width:min(100%,360px);height:auto;shape-rendering:geometricPrecision}
   <section class="panel" aria-label="Tasks">
     <h2>Tasks</h2>
     <form id="form">
-      <input id="name" placeholder="Task name" aria-label="Task name" autocomplete="off" required>
+      <input id="tid" placeholder="ID" aria-label="Task ID (optional)" autocomplete="off" maxlength="12">
+      <input id="name" placeholder="Task name" aria-label="Task name" autocomplete="off">
       <button class="primary" type="submit">Add task</button>
     </form>
     <div class="scroll" id="tasks"></div>
@@ -104,8 +113,8 @@ svg{width:min(100%,360px);height:auto;shape-rendering:geometricPrecision}
       <g id="ticks"></g>
       <text x="100" y="72" text-anchor="middle" font-family="Georgia,serif" font-size="6.5" letter-spacing="2.2" fill="var(--gold)">CHRONOGRAPH</text>
       <text x="100" y="138" text-anchor="middle" font-family="system-ui,sans-serif" font-size="4.6" letter-spacing="1.6" fill="var(--pale-blue)" fill-opacity=".7">TASK TIMER</text>
-      <polygon id="hh" points="96.5,108 100,48 103.5,108" fill="var(--pale-blue)" stroke="#05070f" stroke-width=".8" stroke-linejoin="round"/>
-      <polygon id="mh" points="97.5,110 100,24 102.5,110" fill="var(--white)" stroke="#05070f" stroke-width=".8" stroke-linejoin="round"/>
+      <polygon id="hh" points="96.5,108 100,48 103.5,108" fill="#fff"/>
+      <polygon id="mh" points="97.5,110 100,24 102.5,110" fill="#fff"/>
       <g id="sh" stroke="var(--gold)" stroke-linecap="round">
         <line x1="100" y1="122" x2="100" y2="16" stroke-width="1.2"/>
         <line x1="100" y1="122" x2="100" y2="108" stroke-width="3"/>
@@ -115,7 +124,7 @@ svg{width:min(100%,360px);height:auto;shape-rendering:geometricPrecision}
     </svg>
     <div class="digital" id="digital">00:00:00</div>
     <div class="focus" id="focus">Select a task to see its time</div>
-    <button style="margin-top:16px" id="pauseAll">Pause all</button>
+    <button id="pauseAll">Pause all</button>
   </section>
 
   <section class="panel" aria-label="Logs">
@@ -132,27 +141,66 @@ svg{width:min(100%,360px);height:auto;shape-rendering:geometricPrecision}
 (function(){
   const $ = id => document.getElementById(id);
   const KEY = 'task-timer-v1';
-  let tasks = [], logs = [], sel = null, editing = null;
+  let tasks = [], logs = [], totals = {}, sel = null, editing = null;
+
+  /* per-task running totals live outside the (capped) log, so trimming old sessions never lowers them */
+  function rebuildTotals(){
+    const m = {};
+    logs.forEach(l => {
+      if(l.dur == null) return;
+      const k = l.tid || 'n:' + l.name;
+      (m[k] = m[k] || {name:l.name, ms:0}).ms += l.dur;
+    });
+    return m;
+  }
 
   function load(raw){
     try{
       const s = JSON.parse(raw || 'null');
-      tasks = (s && s.tasks) || []; logs = (s && s.logs) || []; sel = (s && s.sel) || null;
+      tasks = s && Array.isArray(s.tasks) ? s.tasks : [];
+      logs = s && Array.isArray(s.logs) ? s.logs : [];
+      totals = s && s.totals && typeof s.totals === 'object' ? s.totals : rebuildTotals();
+      sel = (s && s.sel) || null;
+      shortIds();
     }catch(e){}
   }
+  /* IDs are upper case; the next free automatic one is T1, T2, ... */
+  function nextId(){
+    const used = new Set([...tasks.map(t => t.id), ...logs.map(l => l.tid), ...Object.keys(totals)]);
+    let n = 1; while(used.has('T' + n)) n++;
+    return 'T' + n;
+  }
+
+  /* one-off upgrade: swap the old long random ids (and name-only totals) for short ones */
+  function shortIds(){
+    const old = k => /[a-z]/.test(k);
+    const map = new Map();
+    const swap = k => { if(!old(k)) return k; if(!map.has(k)){ let id = nextId(), n = +id.slice(1); const taken = [...map.values()]; while(taken.includes(id)) id = 'T' + (++n); map.set(k, id); } return map.get(k); };
+    const keys = Object.keys(totals);
+    keys.filter(k => !k.startsWith('n:')).forEach(swap);
+    tasks.forEach(t => { t.id = swap(t.id); });
+    logs.forEach(l => { if(l.dur != null || l.tid) l.tid = swap(l.tid || 'n:' + l.name); });
+    const m = {};
+    keys.forEach(k => { const v = totals[k], id = swap(k); (m[id] = m[id] || {name:v.name, ms:0}).ms += v.ms; });
+    totals = m;
+    if(sel) sel = map.get(sel) || sel;
+  }
+
   try{ load(localStorage.getItem(KEY)); }catch(e){}
 
-  function save(){ try{ localStorage.setItem(KEY, JSON.stringify({tasks, logs, sel})); }catch(e){} }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify({tasks, logs, totals, sel})); }catch(e){} }
 
   const pad = n => String(n).padStart(2,'0');
   const fmt = ms => { const s = Math.floor(ms/1000); return pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60); };
   const elapsed = t => t.elapsed + (t.running ? Date.now() - t.startedAt : 0);
-  const stamp = ts => new Date(ts).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const stamp = ts => new Date(ts).toLocaleString([], {day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 
   function commit(t){
     const p = t.pending; if(!p) return;
     logs.unshift({ts:p.end, start:p.start, name:t.name, tid:t.id, dur:p.dur, total:t.elapsed});
     if(logs.length > 500) logs.length = 500;
+    const tt = totals[t.id] || (totals[t.id] = {name:t.name, ms:0});
+    tt.ms += p.dur; tt.name = t.name;
     t.pending = null;
   }
 
@@ -162,15 +210,18 @@ svg{width:min(100%,360px);height:auto;shape-rendering:geometricPrecision}
     const old = t.name;
     logs.forEach(l => { if(l.tid ? l.tid === t.id : l.name === old) l.name = name; });
     t.name = name;
+    const legacy = totals['n:' + old];   /* totals rebuilt from old logs that carried no task id */
+    if(legacy){ (totals[t.id] = totals[t.id] || {name, ms:0}).ms += legacy.ms; delete totals['n:' + old]; }
+    if(totals[t.id]) totals[t.id].name = name;
   }
 
-  function start(t){ if(t.running) return; t.pending = null; t.running = true; t.startedAt = Date.now(); sel = t.id; }
+  function start(t){ if(t.running) return; commit(t); t.running = true;   /* an unanswered session is logged, not lost */ t.startedAt = Date.now(); sel = t.id; }
   function pause(t){ if(!t.running) return; const end = Date.now(); t.elapsed += end - t.startedAt; t.running = false; t.pending = {start:t.startedAt, end, dur:end - t.startedAt}; }
 
   /* ticks, hour batons and numerals */
   const ticks = $('ticks'), NS = 'http://www.w3.org/2000/svg';
   for(let i=0;i<60;i++){
-    const big = i%5===0, a = i*6*Math.PI/180, r1 = big?74:83, r2 = 88;
+    const big = i%5===0, a = i*6*Math.PI/180, r1 = big?78:83, r2 = 88;
     const l = document.createElementNS(NS,'line');
     l.setAttribute('x1',100+r1*Math.sin(a)); l.setAttribute('y1',100-r1*Math.cos(a));
     l.setAttribute('x2',100+r2*Math.sin(a)); l.setAttribute('y2',100-r2*Math.cos(a));
@@ -190,6 +241,40 @@ svg{width:min(100%,360px);height:auto;shape-rendering:geometricPrecision}
     t.textContent = h;
     ticks.appendChild(t);
   }
+  /* small minute markers (05, 10 ... 55) between the hour numerals and the index ticks */
+  for(let m=5;m<60;m+=5){
+    const a = m*6*Math.PI/180;
+    const t = document.createElementNS(NS,'text');
+    t.setAttribute('x',100+70*Math.sin(a)); t.setAttribute('y',100-70*Math.cos(a));
+    t.setAttribute('text-anchor','middle'); t.setAttribute('dominant-baseline','central');
+    t.setAttribute('font-family','system-ui,sans-serif'); t.setAttribute('font-size',6);
+    t.setAttribute('fill','var(--pale-blue)'); t.setAttribute('fill-opacity',.8);
+    t.textContent = String(m).padStart(2,'0');
+    ticks.appendChild(t);
+  }
+  /* equalise spacing: tick -> minute marker -> hour numeral get the same gap at every position */
+  (function spaceDial(){
+    const TICK_IN = 78, GAP_TICK = 3, GAP_NUM = 3;
+    const texts = [...ticks.querySelectorAll('text')];
+    const nums = texts.filter(t => +t.getAttribute('font-size') >= 9);
+    const mins = texts.filter(t => +t.getAttribute('font-size') < 9);
+    const byText = (arr, v) => arr.find(t => t.textContent === v);
+    // half-extent of a text box along the ray from the dial centre (glyph height ~0.72em)
+    const reach = (t, a) => {
+      const w = t.getBBox().width, h = (+t.getAttribute('font-size')) * 0.72;
+      return Math.abs(Math.sin(a)) * w/2 + Math.abs(Math.cos(a)) * h/2;
+    };
+    if(!mins.length || !mins[0].getBBox().width) return;   /* not measurable: keep default placement */
+    const place = (t, r, a) => { t.setAttribute('x', 100 + r*Math.sin(a)); t.setAttribute('y', 100 - r*Math.cos(a)); };
+    for(let h=1;h<=12;h++){
+      const a = h*30*Math.PI/180, n = byText(nums, String(h)), m = byText(mins, String(h*5).padStart(2,'0'));
+      /* the 12 has no marker (00), so reserve a marker-sized slot for it */
+      const mr = m ? reach(m, a) : Math.abs(Math.cos(a)) * (+mins[0].getAttribute('font-size')) * 0.72 / 2;
+      const rm = TICK_IN - GAP_TICK - mr;
+      if(m) place(m, rm, a);
+      place(n, rm - mr - GAP_NUM - reach(n, a), a);
+    }
+  })();
 
   /* rendering */
   function renderTasks(){
@@ -216,16 +301,24 @@ svg{width:min(100%,360px);height:auto;shape-rendering:geometricPrecision}
           n.appendChild(b);
         });
       } else {
-        n = document.createElement('div'); n.className='name'; n.textContent = t.name; n.title = 'Double-click to rename';
+        n = document.createElement('div'); n.className='name'; n.title = 'Double-click to rename';
+        const tag = document.createElement('span'); tag.className='id'; tag.textContent = t.id;
+        n.append(tag, t.name);
       }
       const tm = document.createElement('div'); tm.className='time'; tm.dataset.t = t.id; tm.textContent = fmt(elapsed(t));
       const a = document.createElement('div'); a.className='acts';
-      [[t.running?'Pause':'Start','toggle'],['Rename','edit'],['Reset','reset'],['Remove','remove']].forEach(([label,act])=>{
+      const startLabel = t.elapsed > 0 ? 'Resume' : 'Start';   /* paused part-way = Resume */
+      [[t.running?'Pause':startLabel,'toggle'],['Rename','edit'],['Reset','reset'],['Remove','remove']].forEach(([label,act])=>{
         const b = document.createElement('button'); b.type='button'; b.textContent=label; b.dataset.act=act;
+        b.setAttribute('aria-label', label + ' ' + t.name);
         if(act==='toggle' && !t.running) b.classList.add('primary');
         a.appendChild(b);
       });
-      d.append(n,tm,a);
+      if(t.running){
+        const r = document.createElement('div'); r.className = 'row';
+        const bd = document.createElement('span'); bd.className = 'badge'; bd.textContent = '\u25CF'; bd.title = 'Running'; bd.setAttribute('role','img'); bd.setAttribute('aria-label','Running');
+        r.append(tm, bd); d.append(n, r, a);
+      } else d.append(n,tm,a);
       if(t.pending){
         const q = document.createElement('div'); q.className='ask';
         const m = document.createElement('div'); m.textContent = 'Add this ' + fmt(t.pending.dur) + ' session to the log?';
@@ -244,27 +337,27 @@ svg{width:min(100%,360px);height:auto;shape-rendering:geometricPrecision}
 
   const hrs = ms => (ms/3600000).toFixed(2) + ' h';
   function totalsByTask(){
-    const m = new Map();
-    logs.forEach(l => { if(l.dur!=null) m.set(l.name, (m.get(l.name)||0) + l.dur); });
-    return m;
+    return Object.keys(totals).map(k => [totals[k].name, totals[k].ms, k]).filter(r => r[1] > 0);
   }
 
   function renderLogs(){
     const box = $('logs'); box.textContent = '';
     if(!logs.length){ const p = document.createElement('p'); p.className='empty'; p.textContent='Sessions you choose to log appear here.'; box.appendChild(p); return; }
-    const totals = totalsByTask();
-    if(totals.size){
+    const rows = totalsByTask();
+    if(rows.length){
       const wrap = document.createElement('div'); wrap.className='totals';
       const h = document.createElement('div'); h.className='sub'; h.textContent='Total work per task'; wrap.appendChild(h);
       let grand = 0;
-      totals.forEach((ms, name) => {
+      rows.forEach(([name, ms, id]) => {
         grand += ms;
         const r = document.createElement('div'); r.className='tot';
-        const a = document.createElement('span'); a.textContent = name;
+        const a = document.createElement('span');
+        const tag = document.createElement('span'); tag.className='id'; tag.textContent = id;
+        a.append(tag, name);
         const b = document.createElement('span'); b.textContent = fmt(ms) + '  ·  ' + hrs(ms);
         r.append(a,b); wrap.appendChild(r);
       });
-      if(totals.size > 1){
+      if(rows.length > 1){
         const r = document.createElement('div'); r.className='tot grand';
         const a = document.createElement('span'); a.textContent = 'All tasks';
         const b = document.createElement('span'); b.textContent = fmt(grand) + '  ·  ' + hrs(grand);
@@ -276,18 +369,19 @@ svg{width:min(100%,360px);height:auto;shape-rendering:geometricPrecision}
     logs.forEach(l => {
       const d = document.createElement('div'); d.className='log';
       const b = document.createElement('b'); b.textContent = l.name;
-      const s = document.createElement('span'); s.className = l.dur!=null?'start':''; s.textContent = ' ' + (l.dur!=null ? fmt(l.dur) : l.action.toLowerCase());
+      const s = document.createElement('span'); s.className = l.dur!=null?'start':''; s.textContent = ' ' + (l.dur!=null ? fmt(l.dur) : String(l.action || 'note').toLowerCase());
       const m = document.createElement('small'); m.textContent = stamp(l.ts) + (l.dur!=null ? '  ·  ' + fmt(l.total) + ' total on task' : (l.el ? '  ·  ' + fmt(l.el) + ' on task' : ''));
       d.append(b,s,m); box.appendChild(d);
     });
   }
 
+  const reduceMotion = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : {matches:false};
   let lastSec = -1;
   function renderClock(force){
     const t = tasks.find(x => x.id===sel);
     const ms = t ? elapsed(t) : 0;
     const sec = ms/1000, min = sec/60, hr = min/60;
-    $('sh').setAttribute('transform','rotate('+(sec%60*6).toFixed(3)+' 100 100)');
+    $('sh').setAttribute('transform','rotate('+(((reduceMotion.matches ? Math.floor(sec) : sec) % 60) * 6).toFixed(3)+' 100 100)');
     $('mh').setAttribute('transform','rotate('+(min%60*6).toFixed(3)+' 100 100)');
     $('hh').setAttribute('transform','rotate('+(hr%12*30).toFixed(3)+' 100 100)');
     const whole = Math.floor(sec);
@@ -306,21 +400,40 @@ svg{width:min(100%,360px);height:auto;shape-rendering:geometricPrecision}
   function loop(){ renderClock(); raf = anyRunning() ? requestAnimationFrame(loop) : null; }
   function ensureLoop(){ if(raf === null && anyRunning()) raf = requestAnimationFrame(loop); }
 
-  function renderAll(){ renderTasks(); renderLogs(); renderClock(true); save(); ensureLoop(); }
+  /* running time in the tab title, so it is visible from other tabs (rAF is paused there, a timer is not) */
+  function renderTitle(){
+    const t = tasks.find(x => x.running);
+    document.title = t ? fmt(elapsed(t)) + ' \u00B7 ' + t.name : "O'Saurus \u2013 Task Timer";
+  }
+  setInterval(renderTitle, 1000);
+
+  function renderAll(){ renderTasks(); renderLogs(); renderClock(true); renderTitle(); save(); ensureLoop(); }
 
   /* events */
   $('form').addEventListener('submit', e => {
     e.preventDefault();
-    const name = $('name').value.trim(); if(!name) return;
-    const t = {id: Date.now().toString(36)+Math.random().toString(36).slice(2,5), name, elapsed:0, running:false, startedAt:0, pending:null};
-    tasks.push(t); sel = t.id; $('name').value=''; renderAll();
+    const id = $('tid').value.toUpperCase().replace(/[^A-Z0-9_-]/g,'');
+    const name = $('name').value.trim();
+    const open = tasks.find(x => x.id === id);
+    if(open){ sel = id; }   /* already in the list: just select it */
+    else {
+      const past = totals[id];
+      if(!name && !past){ $('name').focus(); return; }
+      /* a logged ID carries on from its total */
+      const t = {id: id || nextId(), name: name || past.name, elapsed: past ? past.ms : 0, running:false, startedAt:0, pending:null};
+      if(past && name){ past.name = name; logs.forEach(l => { if(l.tid === id) l.name = name; }); }
+      tasks.push(t); sel = t.id;
+    }
+    $('tid').value = ''; $('name').value = ''; renderAll();
   });
 
   function handle(card, act){
     const t = tasks.find(x => x.id===card.dataset.id); if(!t) return;
     const id = t.id;
     if(act==='toggle'){ t.running ? pause(t) : start(t); }
-    else if(act==='reset'){ t.running = false; t.pending = null; t.elapsed = 0; }
+    else if(act==='reset'){
+      t.running = false; t.pending = null; t.elapsed = 0;
+    }
     else if(act==='commit'){ commit(t); }
     else if(act==='skip'){ t.pending = null; }
     else if(act==='edit'){ editing = id; sel = id; }
@@ -362,17 +475,34 @@ svg{width:min(100%,360px);height:auto;shape-rendering:geometricPrecision}
 
   $('pauseAll').addEventListener('click', () => { tasks.forEach(pause); renderAll(); });
 
-  $('clear').addEventListener('click', () => { if(!logs.length || confirm('Clear all logs?')){ logs = []; renderAll(); } });
+  $('clear').addEventListener('click', () => { if(!logs.length || confirm('Clear all logs? This also resets the per-task totals.')){ logs = []; totals = {}; renderAll(); } });
 
-  $('export').addEventListener('click', () => {
+  const ymdhms = ts => { const d = new Date(ts); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()); };
+  /* quote every field; a leading = + - @ would be run as a formula by spreadsheets, so neutralise it */
+  const cell = v => { v = String(v == null ? '' : v); if(/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g,'""') + '"'; };
+  const line = arr => arr.map(cell).join(',');
+
+  function exportLog(){
     if(!logs.length) return;
-    const txt = logs.slice().reverse().map(l => stamp(l.ts)+'\t'+l.name+'\t'+(l.dur!=null?'Session '+fmt(l.dur):l.action)+'\t'+fmt(l.dur!=null?l.total:l.el)).join('\n');
-    const tl = []; totalsByTask().forEach((ms,name) => tl.push(name+'\t'+fmt(ms)+'\t'+hrs(ms)));
-    const out = txt + (tl.length ? '\n\nTOTAL WORK PER TASK\n' + tl.join('\n') : '');
+    const out = [line(['Start','End','ID','Task','Type','Duration','Total on task'])];
+    logs.slice().reverse().forEach(l => out.push(line([
+      l.start ? ymdhms(l.start) : '', ymdhms(l.ts), l.tid, l.name,
+      l.dur != null ? 'Session' : (l.action || ''),
+      l.dur != null ? fmt(l.dur) : '',
+      fmt(l.dur != null ? l.total : l.el)
+    ])));
+    const tl = totalsByTask();
+    if(tl.length){
+      out.push('', line(['ID','Task','Total work','Hours']));
+      tl.forEach(([name, ms, id]) => out.push(line([id, name, fmt(ms), (ms/3600000).toFixed(2)])));
+    }
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([out],{type:'text/plain'}));
-    a.download = 'task-timer-log.txt'; a.click(); URL.revokeObjectURL(a.href);
-  });
+    a.href = URL.createObjectURL(new Blob([out.join('\r\n')], {type:'text/plain;charset=utf-8'}));
+    const d = new Date(), mon = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'][d.getMonth()];
+    a.download = 'log-' + d.getDate() + mon + String(d.getFullYear()).slice(-2) + '.txt'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  $('export').addEventListener('click', exportLog);
 
   /* keep several open tabs in sync (the event fires only in the other tabs) */
   window.addEventListener('storage', e => {
@@ -382,7 +512,6 @@ svg{width:min(100%,360px);height:auto;shape-rendering:geometricPrecision}
   });
 
   renderAll();
-  window.addEventListener('beforeunload', save);
 })();
 </script>
 </body>
